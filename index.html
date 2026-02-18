@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simply Design</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Code Block Syntax Highlighting Sim (Basic) */
+        pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 h-screen flex flex-col items-center">
+
+    <!-- Header -->
+    <header class="w-full bg-white border-b border-gray-200 py-4 shadow-sm z-10">
+        <div class="max-w-4xl mx-auto px-4 flex justify-between items-center">
+            <div class="flex items-center gap-4">
+                <h1 class="text-xl font-semibold text-gray-800 tracking-tight">Simply Design</h1>
+                <select id="framework-selector"
+                    class="text-xs font-medium text-gray-600 bg-gray-50 border border-gray-200 px-2 py-1 rounded focus:outline-none focus:ring-1 focus:ring-blue-400 transition-all cursor-pointer">
+                    <option value="Android" selected>Android</option>
+                    <option value="Swift">Swift</option>
+                    <option value="Flutter">Flutter</option>
+                </select>
+            </div>
+            <span class="text-xs font-medium text-gray-400 bg-gray-100 px-2 py-1 rounded">Beta v1.0</span>
+        </div>
+    </header>
+
+    <!-- Chat Container -->
+    <main id="chat-container" class="flex-1 w-full max-w-4xl p-4 overflow-y-auto space-y-6 pb-24">
+        <!-- Welcome Message -->
+        <div class="flex gap-4">
+            <div class="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                </svg>
+            </div>
+            <div class="space-y-2">
+                <div
+                    class="bg-white p-5 rounded-2xl rounded-tl-none shadow-sm border border-gray-100 text-gray-700 max-w-2xl">
+                    <p>Hello! I'm Simply Design AI. I can generate code and design highlights for you. What would you
+                        like to build today?</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Input Area -->
+    <footer class="w-full bg-white border-t border-gray-200 p-4 fixed bottom-0">
+        <div class="max-w-4xl mx-auto relative">
+            <form id="chat-form"
+                class="flex items-end gap-3 bg-gray-50 border border-gray-300 rounded-xl p-2 focus-within:ring-2 focus-within:ring-blue-100 focus-within:border-blue-400 transition-all">
+                <textarea id="user-input" rows="1"
+                    class="flex-1 bg-transparent border-none focus:ring-0 text-gray-700 resize-none py-3 px-2 max-h-32"
+                    placeholder="Describe your design or ask for code..." required></textarea>
+                <button type="submit" id="send-btn"
+                    class="bg-blue-600 hover:bg-blue-700 text-white p-3 rounded-lg transition-colors flex-shrink-0 disabled:opacity-50 disabled:cursor-not-allowed">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                    </svg>
+                </button>
+            </form>
+            <div class="text-center mt-2">
+                <p class="text-xs text-gray-400">AI generated content can be imperfect.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // 1. Session Management
+        function getSessionId() {
+            let sessionId = localStorage.getItem('simply_design_session');
+            if (!sessionId) {
+                // Generate alphanumeric ID (e.g., sd_9x2k3m)
+                sessionId = 'sd_' + Math.random().toString(36).substring(2, 9);
+                localStorage.setItem('simply_design_session', sessionId);
+            }
+            return sessionId;
+        }
+
+        const sessionId = getSessionId();
+        console.log("Current Session ID:", sessionId);
+
+        // 2. DOM Elements
+        const chatContainer = document.getElementById('chat-container');
+        const chatForm = document.getElementById('chat-form');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+        const frameworkSelector = document.getElementById('framework-selector');
+
+        // Auto-resize textarea
+        userInput.addEventListener('input', function () {
+            this.style.height = 'auto';
+            this.style.height = (this.scrollHeight) + 'px';
+            if (this.value === '') this.style.height = 'auto';
+        });
+
+        // 3. Render Functions
+        function addMessage(text, isUser = false) {
+            const wrapper = document.createElement('div');
+            wrapper.className = `flex gap-4 ${isUser ? 'flex-row-reverse' : ''}`;
+
+            const avatar = document.createElement('div');
+            avatar.className = `w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${isUser ? 'bg-gray-700' : 'bg-blue-600'}`;
+            avatar.innerHTML = isUser
+                ? '<svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>'
+                : '<svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>';
+
+            const contentBox = document.createElement('div');
+            contentBox.className = `${isUser ? 'bg-gray-800 text-white' : 'bg-white text-gray-700 border border-gray-100'} p-5 rounded-2xl ${isUser ? 'rounded-tr-none' : 'rounded-tl-none'} shadow-sm max-w-2xl w-full`;
+
+            // Format simple text (convert newlines to <br>)
+            contentBox.innerHTML = `<p>${text.replace(/\n/g, '<br>')}</p>`;
+
+            wrapper.appendChild(avatar);
+            wrapper.appendChild(contentBox);
+            chatContainer.appendChild(wrapper);
+            scrollToBottom();
+        }
+
+        function addAIResponse(keyPoint, code) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'flex gap-4';
+
+            const avatar = document.createElement('div');
+            avatar.className = 'w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center flex-shrink-0';
+            avatar.innerHTML = '<svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>';
+
+            const contentWrapper = document.createElement('div');
+            contentWrapper.className = 'flex flex-col gap-3 max-w-3xl w-full min-w-0';
+
+            // 1. Key Points Section
+            if (keyPoint) {
+                const keyPointBox = document.createElement('div');
+                keyPointBox.className = 'bg-white p-5 rounded-2xl rounded-tl-none shadow-sm border border-gray-100';
+                keyPointBox.innerHTML = `
+                    <h3 class="text-sm font-semibold text-blue-600 mb-2 uppercase tracking-wide">Key Highlights</h3>
+                    <p class="text-gray-700 leading-relaxed">${keyPoint}</p>
+                `;
+                contentWrapper.appendChild(keyPointBox);
+            }
+
+            // 2. Code Section
+            if (code) {
+                const codeBox = document.createElement('div');
+                codeBox.className = 'bg-gray-900 rounded-xl overflow-hidden shadow-md mt-2';
+
+                // Code Header
+                const codeHeader = document.createElement('div');
+                codeHeader.className = 'bg-gray-800 px-4 py-2 flex justify-between items-center';
+                codeHeader.innerHTML = `
+                    <span class="text-xs text-gray-400 font-mono">Code Response</span>
+                    <button class="copy-btn flex items-center gap-1 text-xs text-gray-300 hover:text-white transition-colors" onclick="copyCode(this)">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                        Copy
+                    </button>
+                `;
+
+                // Code Content
+                const pre = document.createElement('pre');
+                pre.className = 'p-4 text-sm text-green-400 font-mono overflow-x-auto';
+                pre.textContent = code; // Using textContent prevents HTML injection
+
+                codeBox.appendChild(codeHeader);
+                codeBox.appendChild(pre);
+                contentWrapper.appendChild(codeBox);
+            }
+
+            wrapper.appendChild(avatar);
+            wrapper.appendChild(contentWrapper);
+            chatContainer.appendChild(wrapper);
+            scrollToBottom();
+        }
+
+        function addLoading() {
+            const id = 'loading-' + Date.now();
+            const wrapper = document.createElement('div');
+            wrapper.id = id;
+            wrapper.className = 'flex gap-4';
+            wrapper.innerHTML = `
+                <div class="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center flex-shrink-0">
+                    <svg class="w-5 h-5 text-white animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                </div>
+                <div class="bg-white p-4 rounded-2xl rounded-tl-none shadow-sm border border-gray-100 text-gray-500 text-sm">
+                    Thinking...
+                </div>
+            `;
+            chatContainer.appendChild(wrapper);
+            scrollToBottom();
+            return id;
+        }
+
+        function removeLoading(id) {
+            const el = document.getElementById(id);
+            if (el) el.remove();
+        }
+
+        function scrollToBottom() {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // 4. API Logic
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const message = userInput.value.trim();
+            if (!message) return;
+
+            // UI Updates
+            addMessage(message, true);
+            userInput.value = '';
+            userInput.style.height = 'auto';
+            const loadingId = addLoading();
+
+            try {
+                const response = await fetch('http://localhost:5678/webhook-test/generate-api-figma', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        chat: message,
+                        sessionId: sessionId,
+                        Type: frameworkSelector.value
+                    })
+                });
+
+                const data = await response.json();
+                removeLoading(loadingId);
+
+                // Check for your specific data structure
+                if (data.data) {
+                    const code = data.data.code || '';
+                    const keyPoint = data.data.keynode || 'Here is your generated result.';
+                    addAIResponse(keyPoint, code);
+                } else {
+                    addMessage("Sorry, I received an unexpected response format.", false);
+                }
+
+            } catch (error) {
+                removeLoading(loadingId);
+                addMessage("Error connecting to the server. Please check if your n8n webhook is active.", false);
+                console.error('Error:', error);
+            }
+        });
+
+        // 5. Utilities
+        window.copyCode = function (btn) {
+            const codeBlock = btn.closest('div').nextElementSibling; // The <pre> tag
+            const codeText = codeBlock.textContent;
+
+            navigator.clipboard.writeText(codeText).then(() => {
+                const originalContent = btn.innerHTML;
+                btn.innerHTML = `<span class="text-green-400">Copied!</span>`;
+                setTimeout(() => {
+                    btn.innerHTML = originalContent;
+                }, 2000);
+            });
+        };
+    </script>
+</body>
+
+</html>
